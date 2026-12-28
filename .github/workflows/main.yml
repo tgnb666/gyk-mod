@@ -7,4 +7,4 @@ jobs:
     steps:
       - name: List
         run: |
-          git ls-remote --heads https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git | head -100
+          git ls-remote --heads https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git | grep -i marble
