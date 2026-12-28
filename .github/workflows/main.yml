@@ -12,12 +12,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-aarch64-linux-gnu make bc flex bison libssl-dev git
           git clone --depth=1 -b marble-s-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
-          ls kernel/arch/arm64/configs/vendor/ 2>/dev/null | head -30
 
       - name: Build
         run: |
           cd kernel
-          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- vendor/marble_GKI_defconfig 2>/dev/null || make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- gki_defconfig
+          mkdir -p drivers/misc/hwid
+          printf 'config HWID\n\tbool "HWID"\n\tdefault y\n' > drivers/misc/hwid/Kconfig
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- gki_defconfig
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules_prepare -j$(nproc)
           cd ..
           make -C kernel M=$PWD ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules -j$(nproc)
