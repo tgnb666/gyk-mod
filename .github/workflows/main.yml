@@ -1,4 +1,4 @@
-name: build-gyk
+name: build-user
 on: [push, workflow_dispatch]
 
 jobs:
@@ -7,18 +7,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Setup
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-aarch64-linux-gnu make bc flex bison libssl-dev
-          git clone --depth=1 -b android12-5.10 https://android.googlesource.com/kernel/common kernel
+        run: sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu
       - name: Build
-        run: |
-          cd kernel
-          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- gki_defconfig
-          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules_prepare -j$(nproc)
-          cd ..
-          make -C kernel M=$PWD ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules -j$(nproc)
+        run: aarch64-linux-gnu-gcc -O2 -static -o gyk_user gyk_user.c
       - uses: actions/upload-artifact@v4
         with:
-          name: gyk.ko
-          path: gyk.ko
+          name: gyk_user
+          path: gyk_user
