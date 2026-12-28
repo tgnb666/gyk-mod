@@ -16,8 +16,15 @@ jobs:
       - name: Build
         run: |
           cd kernel
-          mkdir -p drivers/misc/hwid
-          printf 'config HWID\n\tbool "HWID"\n\tdefault y\n' > drivers/misc/hwid/Kconfig
+          find drivers -name Kconfig | while read f; do
+            d=$(dirname "$f")
+            grep -oE 'source "[^"]+"' "$f" | sed 's/source "//;s/"//' | while read p; do
+              target="$d/$p"
+              if [ ! -f "$target" ]; then
+                sed -i "s|^[[:space:]]*source \"$p\"|# &|" "$f"
+              fi
+            done
+          done
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- gki_defconfig
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules_prepare -j$(nproc)
           cd ..
