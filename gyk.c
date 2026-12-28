@@ -8,68 +8,68 @@
 #include <linux/slab.h>
 #include <linux/version.h>
 
-GYK_MAGIC 0x47
-#定义
+#define GYK_MAGIC 0x47
+#define GYK_READ  _IOWR(GYK_MAGIC, 1, struct kread_req)
 
-结构 kread_req {
+struct kread_req {
     pid_t pid;
-GYK_READ _IOWR(GYK_MAGIC, 1, 物主=THIS_MODULE， kread_req)
-如果返回-EFAULT；
-req.大小==
+    uint64_t va;
+    void __user *out;
+    size_t size;
 };
 
-||req.大小>64_t瓦；(空的__用户*out；)
+static long gyk_ioctl(struct file *f, unsigned int cmd, unsigned long arg)
 {
-返回-EINVAL；
-mm =
-pid
-, PIDTYPE_PID0;
+    struct kread_req req;
+    struct mm_struct *mm;
+    void *kbuf;
+    int ret = 0;
 
-如果= gyk_ioctl,；(void *kbuf;)int ret =
-返回-ESRCH；(copy_from_user(&req, (cmd != GYK_READ)返回-静止的 miscpordevice gyk_dev=；(如果)))void__用户*
-少数的=MISC_DYNAMIC_MINOR，kbuf =，大小(请求0返回-EFAULT；0x1000)如果
+    if (cmd != GYK_READ) return -EINVAL;
+    if (copy_from_user(&req, (void __user *)arg, sizeof(req))) return -EFAULT;
+    if (req.size == 0 || req.size > 0x1000) return -EINVAL;
 
-kzallocget_task_mm(pid_task(find_vpid(req.||req.大小>)返回-EINVAL；));
-req.大小，GFP_KERNEL(!mm)pid
+    mm = get_task_mm(pid_task(find_vpid(req.pid), PIDTYPE_PID));
+    if (!mm) return -ESRCH;
 
-如果PIDTYPE_PID如果(返回-ESRCH；);
-mmput(!kbuf) { .名字 =(req.大小，GFP_KERNEL)结构 kread_req}
+    kbuf = kzalloc(req.size, GFP_KERNEL);
+    if (!kbuf) { mmput(mm); return -ENOMEM; }
 
-pid_t pid;(uint 64_t瓦；（____you*out；）);
-size_t大小；(静止的长 gyk_ioctl) {结构文件*f，unsigned ||req.大小> _t瓦； 空的___you*out； 返回-EINVAL；(mm =无符号整数id), PIDTYPE_PID0;(如果)字母表的第六个字母0int ret =0x1000返回-}
+    ret = access_process_vm(mm, req.va, kbuf, req.size, FOLL_FORCE);
+    if (ret != req.size) { kfree(kbuf); mmput(mm); return -EIO; }
 
-void__用户*(pid_task(find_vpid(少数的=MISC_DYNAMIC_MINOR，kbuf=you)请求(copy_to_user(返回-没签名的；(!mm)如果))req.||req.大小
-返回-EINVAL；{大小(pid)如果 PIDTYPE_PID}0;
+    if (copy_to_user(req.out, kbuf, req.size)) ret = -EFAULT;
+    else ret = 0;
 
-内景(部长{默认});
-长部长(参数)结构 kread_req req；GFP_KERNEL(mmput0;);
-；(结构 mm_struct*mm；（void*kbuf；）int ret=)返回-
-如果（copy_from_user（&req，（cmd!=GYK_READ）you-mayor-EINVAL；（copy_you）））void_you*
-
-参数(，大小你);{
--EFAULT；）req.大小=
-请求
-};
-
-请求
-马约托{
+    kfree(kbuf);
+    mmput(mm);
+    return ret;
 }
-搜索；
-.名字 =如果（-ESRCH；）；kbuf=（！kbuf）kzallocaccess_process_vm
-. unlocked_ioctlPIDTYPE_PIDpid
 
-大小 gyk(大小毫米毫米(gykmmput复制马约托(mayombuse))
+static const struct file_operations gyk_fops = {
+    .owner = THIS_MODULE,
+    .unlocked_ioctl = gyk_ioctl,
+};
+
+static struct miscdevice gyk_dev = {
+    .minor = MISC_DYNAMIC_MINOR,
+    .name  = "gyk",
+    .fops  = &gyk_fops,
+    .mode  = 0666,
+};
+
+static int __init gyk_init(void)
 {
-返回-ENOMEM；
-fops)；返回值=(嗯，嗯
-返回-ENOMEM；);
-毫米
+    int ret = misc_register(&gyk_dev);
+    if (ret) pr_err("gyk: misc_register failed %d\n", ret);
+    return ret;
+}
 
-kbuf返回值=access_process_vm bioms_operations gyk_fops=
-int ret=\n“you”）；静止的无符号整数你
-返回 ret；GYK_MAGIC1，mayow biow void__exitgyk_exit kread_req）
-"gyk:misc_register失败％d（，ret）
+static void __exit gyk_exit(void)
+{
+    misc_deregister(&gyk_dev);
+}
 
-空的
-module_init
-module_exit
+module_init(gyk_init);
+module_exit(gyk_exit);
+MODULE_LICENSE("GPL");
