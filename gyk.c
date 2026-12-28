@@ -21,7 +21,7 @@ struct kread_req {
 static long gyk_ioctl(struct file *f, unsigned int cmd, unsigned long arg)
 {
     struct kread_req req;
-    struct mm_struct *mm;
+    struct task_struct *tsk;
     void *kbuf;
     int ret = 0;
 
@@ -29,20 +29,22 @@ static long gyk_ioctl(struct file *f, unsigned int cmd, unsigned long arg)
     if (copy_from_user(&req, (void __user *)arg, sizeof(req))) return -EFAULT;
     if (req.size == 0 || req.size > 0x1000) return -EINVAL;
 
-    mm = get_task_mm(pid_task(find_vpid(req.pid), PIDTYPE_PID));
-    if (!mm) return -ESRCH;
+    tsk = pid_task(find_vpid(req.pid), PIDTYPE_PID);
+    if (!tsk) return -ESRCH;
 
     kbuf = kzalloc(req.size, GFP_KERNEL);
-    if (!kbuf) { mmput(mm); return -ENOMEM; }
+    if (!kbuf) return -ENOMEM;
 
-    ret = access_process_vm(mm, req.va, kbuf, req.size, FOLL_FORCE);
-    if (ret != req.size) { kfree(kbuf); mmput(mm); return -EIO; }
+    ret = access_process_vm(tsk, req.va, kbuf, req.size, FOLL_FORCE);
+    if (ret != req.size) {
+        kfree(kbuf);
+        return -EIO;
+    }
 
     if (copy_to_user(req.out, kbuf, req.size)) ret = -EFAULT;
     else ret = 0;
 
     kfree(kbuf);
-    mmput(mm);
     return ret;
 }
 
