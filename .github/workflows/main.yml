@@ -9,5 +9,4 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y git
           git clone --depth=1 -b marble-s-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
-          ls kernel/arch/arm64/configs/ | grep -i marble
-          ls kernel/arch/arm64/configs/ | head -50
+          ls kernel/arch/arm64/configs/
