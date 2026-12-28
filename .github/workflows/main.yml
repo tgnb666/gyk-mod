@@ -1,4 +1,4 @@
-name: build-user
+name: build-gyk-marble
 on: [push, workflow_dispatch]
 
 jobs:
@@ -6,11 +6,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Setup
-        run: sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu make bc flex bison libssl-dev git
+          git clone --depth=1 -b marble-r-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
+
       - name: Build
-        run: aarch64-linux-gnu-gcc -O2 -static -o gyk_user gyk_user.c
+        run: |
+          cd kernel
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- vendor/marble_GKI_defconfig 2>/dev/null || make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- marble_defconfig 2>/dev/null || make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- gki_defconfig
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules_prepare -j$(nproc)
+          cd ..
+          make -C kernel M=$PWD ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules -j$(nproc)
+
       - uses: actions/upload-artifact@v4
         with:
-          name: gyk_user
-          path: gyk_user
+          name: gyk.ko
+          path: gyk.ko
